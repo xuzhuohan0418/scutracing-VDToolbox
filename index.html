@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tyre Fit Lab · Formax Racing</title>
+<script src="/static/echarts.min.js"></script>
+<style>
+:root{
+  --bg:#0a0c0f; --bg2:#0e1216; --card:#131820; --card2:#171e27;
+  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --text:#e9eef5; --muted:#8b97a6; --faint:#5d6976;
+  --accent:#2f6fd6; --accent2:#4fa3ff; --ok:#2fd08c;
+  --grad:linear-gradient(90deg,var(--accent),var(--accent2));
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;
+  background-image:
+    radial-gradient(1200px 400px at 80% -10%, rgba(47,111,214,.10), transparent 60%),
+    radial-gradient(900px 380px at 10% 110%, rgba(79,163,255,.06), transparent 60%);}
+h1,h2,h3,.num{font-family:"PingFang SC",sans-serif;letter-spacing:.02em;}
+a{color:inherit;text-decoration:none;}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px;}
+
+/* ---- NAV ---- */
+nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);
+  background:rgba(10,12,15,.82);border-bottom:1px solid var(--line);}
+.nav-in{display:flex;align-items:center;gap:14px;height:60px;}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.06em;}
+.logo .flag{width:14px;height:14px;background:
+  repeating-conic-gradient(#fff 0 25%,#000 0 50%) 0 0/7px 7px;
+  border-radius:2px;transform:rotate(8deg);box-shadow:0 0 0 1px var(--line2);}
+.logo .lab{color:var(--accent);}
+nav .spacer{flex:1;}
+nav .links a{font-size:13px;color:var(--muted);margin-left:20px;letter-spacing:.04em;}
+nav .links a:hover{color:var(--text);}
+
+/* ---- HERO ---- */
+.hero{padding:56px 0 26px;}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.24em;
+  color:var(--accent);font-weight:600;text-transform:uppercase;}
+.kicker::before{content:"";width:26px;height:2px;background:var(--grad);border-radius:2px;}
+.hero h1{font-size:44px;font-weight:700;line-height:1.08;margin:14px 0 10px;text-transform:uppercase;}
+.hero h1 .hl{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.hero p{color:var(--muted);font-size:15px;max-width:640px;line-height:1.7;}
+.stats{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap;}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:120px;}
+.stat .num{font-size:22px;font-weight:700;color:var(--accent);}
+.stat .lbl{font-size:11px;color:var(--muted);letter-spacing:.06em;}
+
+/* ---- STEPS ---- */
+.steps{display:flex;align-items:center;gap:0;margin:30px 0 22px;}
+.step{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);font-weight:600;}
+.step .dot{width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;
+  font-family:"PingFang SC";font-weight:700;background:var(--card);color:var(--muted);}
+.step.on{color:var(--text);}
+.step.on .dot{background:var(--grad);border:none;color:#fff;}
+.step .bar{flex:1;height:1px;background:var(--line);margin:0 12px;min-width:30px;}
+
+/* ---- CARDS ---- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding-bottom:26px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;position:relative;overflow:hidden;}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--grad);opacity:.9;}
+.card.full{grid-column:1/-1;}
+.card h2{font-size:16px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center;gap:8px;margin-bottom:4px;text-transform:uppercase;}
+.card .desc{font-size:12.5px;color:var(--muted);margin-bottom:14px;}
+.chart{width:100%;height:300px;}
+.meta{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7;}
+.meta b{color:var(--text);}
+.r2{color:var(--ok);font-weight:700;}
+
+/* upload zone */
+.drop{border:1.5px dashed var(--line2);border-radius:12px;padding:16px;display:flex;align-items:center;gap:14px;
+  transition:.2s;background:var(--bg2);cursor:pointer;}
+.drop:hover{border-color:var(--accent);background:var(--card2);}
+.drop .icon{font-size:22px;opacity:.8;}
+.drop .hint{font-size:12.5px;color:var(--muted);flex:1;}
+.drop .hint b{color:var(--text);display:block;font-size:13.5px;}
+input[type=file]{display:none;}
+
+/* buttons */
+.btn{background:var(--grad);color:#fff;border:none;border-radius:10px;padding:11px 20px;
+  font-size:13.5px;font-weight:600;letter-spacing:.04em;cursor:pointer;transition:.18s;
+  box-shadow:0 4px 18px rgba(47,111,214,.28);font-family:sans-serif;}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(47,111,214,.38);}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none;}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent);box-shadow:none;}
+.btn.ghost:hover{background:rgba(47,111,214,.10);box-shadow:none;}
+.btn.sm{padding:8px 14px;font-size:12.5px;}
+
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.chip{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12px;}
+.chip .k{color:var(--faint);margin-right:6px;}
+.chip .v{color:var(--accent);font-weight:600;font-family:"PingFang SC";}
+
+.coeff{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+  font-family:ui-monospace,Consolas,monospace;font-size:12px;margin-top:12px;white-space:pre-wrap;color:#c7d0db;line-height:1.8;}
+.coeff .hi{color:var(--accent);}
+
+footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--faint);font-size:12.5px;}
+footer .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+footer .motto{flex:1;}
+footer .motto b{color:var(--muted);letter-spacing:.04em;}
+
+@media(max-width:900px){.grid{grid-template-columns:1fr;}.hero h1{font-size:32px;}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap nav-in">
+  <div class="logo"><span class="flag"></span><span>SCUT&nbsp;<span class="lab">Racing</span></span></div>
+  <div class="spacer"></div>
+  <div class="links"><a href="#step1">工具</a><a href="#export">导出</a><a href="https://scutracing.top/" target="_blank" rel="noopener">官网</a></div>
+</div></nav>
+
+<div class="wrap">
+  <section class="hero">
+    <span class="kicker">Vehicle Dynamics Toolbox</span>
+    <h1>轮胎 <span class="hl">Magic Formula</span> 拟合器</h1>
+    <p>导入 FSAE TTC 轮胎测试数据，一键完成 Pacejka 拟合、压力/力矩建模与纵向相似性缩放推导，导出可复用的 MF 6.1 <span class="hl">.tir</span> 轮胎模型。</p>
+    <div class="stats">
+      <div class="stat"><div class="num">R² 0.998</div><div class="lbl">侧偏拟合精度</div></div>
+      <div class="stat"><div class="num">μx 2.05</div><div class="lbl">推导纵向摩擦</div></div>
+      <div class="stat"><div class="num">MF 6.1</div><div class="lbl">输出格式</div></div>
+      <div class="stat"><div class="num">R20</div><div class="lbl">43075 16x7.5-10</div></div>
+    </div>
+  </section>
+
+  <div class="steps">
+    <div class="step on"><div class="dot">1</div>横向拟合</div>
+    <div class="bar"></div>
+    <div class="step" id="s2"><div class="dot">2</div>纵向拟合</div>
+    <div class="bar"></div>
+    <div class="step" id="s3"><div class="dot">3</div>纵向推导 + 导出</div>
+  </div>
+
+  <div class="grid">
+    <!-- 横向拟合 -->
+    <div class="card" id="step1">
+      <h2>① 横向拟合 <span style="color:var(--accent)">Fy(α)</span></h2>
+      <div class="desc">上传 cornering（侧偏）数据，拟合纯侧偏 Magic Formula。<b style="color:var(--accent)">建议覆盖多个胎压（8/10/12/14 psi）</b>以拟合压力依赖模型。</div>
+      <label class="drop" for="latFiles">
+        <span class="icon">⇪</span>
+        <span class="hint"><b id="latHint">点击上传 cornering .dat</b>请上传覆盖多胎压的数据（如含 8/10/12/14 psi 的 run）</span>
+        <span class="btn sm">选择文件</span>
+      </label>
+      <input type="file" id="latFiles" multiple accept=".dat" onchange="fileHint('latFiles','latHint')">
+      <div class="row"><button class="btn" id="btnLat" onclick="fitLateral()">拟合 Fy(α)</button></div>
+      <div class="row" id="latControls" style="display:none;margin-top:12px;">
+        <span style="font-size:12px;color:var(--muted)">固定载荷</span>
+        <select id="latFzSel" onchange="renderLateral()" style="background:var(--bg2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-size:12.5px;"></select>
+        <span style="font-size:12px;color:var(--muted);margin-left:10px;">对比胎压</span>
+      </div>
+      <div class="chips" id="latPressChips"></div>
+      <div id="latChart" class="chart"></div>
+      <div class="meta" id="latMeta"></div>
+      <div class="coeff" id="latCoeff" style="display:none"></div>
+      <div id="latMzChart" class="chart" style="display:none;margin-top:10px;"></div>
+      <div id="latMxChart" class="chart" style="display:none;margin-top:10px;"></div>
+    </div>
+
+    <!-- 纵向拟合 -->
+    <div class="card">
+      <h2>② 纵向拟合 <span style="color:var(--accent)">Fx(κ)</span></h2>
+      <div class="desc">上传 drive/brake（驱动/制动）数据，拟合纯纵滑 Magic Formula（可选）。同样支持多胎压。</div>
+      <label class="drop" for="longFiles">
+        <span class="icon">⇪</span>
+        <span class="hint"><b id="longHint">点击上传 drive/brake .dat</b>请上传覆盖多胎压的数据（如 B2356run72/73.dat）</span>
+        <span class="btn sm">选择文件</span>
+      </label>
+      <input type="file" id="longFiles" multiple accept=".dat" onchange="fileHint('longFiles','longHint')">
+      <div class="row"><button class="btn" id="btnLong" onclick="fitLongitudinal()">拟合 Fx(κ)</button></div>
+      <div class="row" id="longControls" style="display:none;margin-top:12px;">
+        <span style="font-size:12px;color:var(--muted)">固定载荷</span>
+        <select id="longFzSel" onchange="renderLongitudinal()" style="background:var(--bg2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-size:12.5px;"></select>
+        <span style="font-size:12px;color:var(--muted);margin-left:10px;">对比胎压</span>
+      </div>
+      <div class="chips" id="longPressChips"></div>
+      <div id="longChart" class="chart"></div>
+      <div class="meta" id="longMeta"></div>
+    </div>
+
+    <!-- 纵向推导 -->
+    <div class="card full" id="export">
+      <h2>③ 纵向推导 + 导出 <span style="color:var(--accent)">Fx(κ)</span></h2>
+      <div class="desc">本胎（16" R20）无纵向数据 → 相似性缩放自同配方参考胎 43100 推导。先完成①横向拟合。</div>
+      <div class="row">
+        <button class="btn" id="btnDerive" onclick="derive()" disabled>推导纵向 Fx(κ)</button>
+        <button class="btn ghost" id="btnTir" onclick="downloadTir()" disabled>下载 .tir</button>
+      </div>
+      <div id="deriveChart" class="chart"></div>
+      <div class="chips" id="muChips"></div>
+      <div class="meta" id="deriveMeta"></div>
+    </div>
+  </div>
+</div>
+
+<footer><div class="wrap">
+  <div class="motto"><b>Formax Racing Team</b> · 敢拼敢闯敢胜利 · 追求卓越</div>
+  <div>Tyre Fit Lab · TTC Round 9</div>
+</div></footer>
+
+<script>
+const PALETTE=['#2f6fd6','#2fd08c','#4aa8ff','#ffb020','#b07cff','#20d3d0'];
+let lateralParams=null, tirContent=null;
+let lateralResult=null, longResult=null;
+let lateralMoments=null;
+let latFzSel=null, latPressureSel=new Set();
+let longFzSel=null, longPressureSel=new Set();
+const charts={};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fileHint(id,hid){const i=document.getElementById(id);document.getElementById(hid).textContent=i.files.length?`已选 ${i.files.length} 个文件`:'请上传覆盖多胎压的数据';window._fc=(window._fc||0)+i.files.length;}
+function postFiles(url,input){const fd=new FormData();for(const f of input.files)fd.append('files',f);return fetch(url,{method:'POST',body:fd}).then(r=>r.json());}
+function setBtn(id,on){document.getElementById(id).disabled=on;}
+function baseChart(el){const c=charts[el.id]||echarts.init(el);charts[el.id]=c;return c;}
+function axisStyle(){
+  return {
+    grid:{left:60,right:20,top:42,bottom:64},
+    legend:{type:'scroll',bottom:0,textStyle:{color:'#8b97a6',fontSize:10}},
+    tooltip:{trigger:'axis',backgroundColor:'#171e27',borderColor:'rgba(255,255,255,.14)',textStyle:{color:'#e9eef5'}},
+    xAxis:{type:'value',scale:true,axisLine:{lineStyle:{color:'#3a4552'}},axisLabel:{color:'#8b97a6'},splitLine:{lineStyle:{color:'rgba(255,255,255,.05)'}}},
+    yAxis:{type:'value',scale:true,axisLine:{lineStyle:{color:'#3a4552'}},axisLabel:{color:'#8b97a6'},splitLine:{lineStyle:{color:'rgba(255,255,255,.07)'}}}
+  };
+}
+
+function _psiColorMap(r){
+  const ps=[...new Set(r.curves.map(c=>c.pressure_psi))].sort((a,b)=>a-b);
+  const m={};ps.forEach((pp,i)=>{m[pp]=PALETTE[i%PALETTE.length];});
+  return m;
+}
+function _renderPressure(el,r,fzSel,pressSel,xName,yName,title){
+  const colorOf=_psiColorMap(r);
+  const curves=r.curves.filter(c=>c.Fz===fzSel && pressSel.has(c.pressure_psi));
+  const series=[];
+  curves.forEach(c=>{
+    const col=colorOf[c.pressure_psi];
+    series.push({name:`${c.pressure_psi}psi 数据`,type:'scatter',data:c.x.map((v,j)=>[v,c.y[j]]),symbolSize:5,itemStyle:{color:col,opacity:.3}});
+    series.push({name:`${c.pressure_psi}psi 拟合`,type:'line',data:c.xf.map((v,j)=>[v,c.yf[j]]),showSymbol:false,lineStyle:{width:2,color:col}});
+  });
+  const opt=axisStyle();opt.xAxis.name=xName;opt.yAxis.name=yName;
+  opt.title={text:title,textStyle:{color:'#e9eef5',fontSize:12,fontWeight:600},left:'center',top:2};
+  baseChart(el).setOption(opt,true);
+  baseChart(el).setOption({series});
+}
+function _buildControls(r,controlsId,fzSelId,chipsId,fzSel,pressSel,toggleFn){
+  const loads=[...new Set(r.curves.map(c=>c.Fz))].sort((a,b)=>a-b);
+  const ps=[...new Set(r.curves.map(c=>c.pressure_psi))].sort((a,b)=>a-b);
+  document.getElementById(controlsId).style.display='flex';
+  document.getElementById(fzSelId).innerHTML=loads.map(f=>`<option value="${f}" ${f===fzSel?'selected':''}>${f} N</option>`).join('');
+  document.getElementById(chipsId).innerHTML=ps.map(pp=>`<div class="chip" data-psi="${pp}" style="cursor:pointer;${pressSel.has(pp)?'border-color:var(--accent);':'opacity:.55;'}" onclick="${toggleFn}(${pp})">${pp} psi</div>`).join('');
+}
+function _togglePressure(pp,pressSel,chipsId,renderFn){
+  if(pressSel.has(pp))pressSel.delete(pp);else pressSel.add(pp);
+  [...document.querySelectorAll('#'+chipsId+' .chip')].forEach(el=>{
+    const v=parseFloat(el.dataset.psi);
+    el.style.borderColor=pressSel.has(v)?'var(--accent)':'';
+    el.style.opacity=pressSel.has(v)?'1':'.55';
+  });
+  renderFn();
+}
+
+async function fitLateral(){
+  window._fl=(window._fl||0)+1;
+  const input=document.getElementById('latFiles');
+  const metaEl=document.getElementById('latMeta');
+  if(!input.files.length){metaEl.innerHTML='<span style="color:#dc2626">请先选择 cornering .dat 文件</span>';return;}
+  setBtn('btnLat',true);
+  metaEl.innerHTML='拟合中…';
+  let r;
+  try{r=await postFiles('/api/fit_lateral',input);}
+  catch(e){
+    setBtn('btnLat',false);
+    metaEl.innerHTML='<span style="color:#dc2626">请求失败：'+esc(e.message||String(e))+'</span>';
+    return;
+  }
+  setBtn('btnLat',false);
+  if(r.error){metaEl.innerHTML='<span style="color:#dc2626">'+esc(r.error)+'</span>';return;}
+  lateralResult=r;
+  const loads=[...new Set(r.curves.map(c=>c.Fz))].sort((a,b)=>a-b);
+  const ps=[...new Set(r.curves.map(c=>c.pressure_psi))].sort((a,b)=>a-b);
+  latFzSel=loads[Math.floor(loads.length/2)];
+  latPressureSel=new Set(ps);
+  _buildControls(r,'latControls','latFzSel','latPressChips',latFzSel,latPressureSel,'togglePressure');
+  renderLateral();
+  const pf=r.pressure_fit?`压力拟合（${ps.length} 胎压）`:'单一胎压（未拟合压力）';
+  let meta=`轮胎：<b>${esc(r.tire)}</b> · R²=<span class="r2">${r.r2}</span> · RMSE=${r.rmse} N · ${pf}`;
+  if(r.warning)meta+=`<br><span style="color:var(--accent)">⚠ ${esc(r.warning)}</span>`;
+  metaEl.innerHTML=meta;
+  const p=r.params;
+  const cEl=document.getElementById('latCoeff');
+  cEl.style.display='block';
+  let t=`C=${r.C}  a1=${p.a1.toExponential(2)}  a2=${p.a2.toFixed(3)}  a3=${p.a3.toFixed(0)}  a4=${p.a4.toFixed(0)}\n     a7=${p.a7.toExponential(2)}  a8=${p.a8.toFixed(3)}`;
+  if(r.pressure_fit)t+=`\n     kmu=${p.kmu.toFixed(3)}（μ 压力敏感 PPY3）  kK=${p.kK.toFixed(3)}（刚度压力敏感 PPY1）`;
+  cEl.innerHTML=t;
+  window._diag='OK R2='+r.r2+' pfit='+r.pressure_fit+' curves='+r.curves.length;
+  // Mz/Mx 拟合结果渲染
+  lateralMoments=r.moments||null;
+  const mzEl=document.getElementById('latMzChart');
+  const mxEl=document.getElementById('latMxChart');
+  if(lateralMoments){
+    mzEl.style.display='block'; mxEl.style.display='block';
+    renderMomentScatter(mzEl,lateralMoments.mz_curves,'侧偏角 α (rad)','回正力矩 Mz (Nm)',`Mz(α) · 12psi 多载荷 · R²=${lateralMoments.r2_mz}`);
+    renderMomentScatter(mxEl,lateralMoments.mx_curves,'侧偏角 α (rad)','翻倾力矩 Mx (Nm)',`Mx(α) · 12psi 多载荷 · R²=${lateralMoments.r2_mx}`);
+  }else{
+    mzEl.style.display='none'; mxEl.style.display='none';
+  }
+  lateralParams=r.params;
+  document.getElementById('btnDerive').disabled=false;
+  document.getElementById('s2').classList.add('on');
+}
+function togglePressure(pp){_togglePressure(pp,latPressureSel,'latPressChips',renderLateral);}
+function renderLateral(){
+  if(!lateralResult)return;
+  _renderPressure(document.getElementById('latChart'),lateralResult,latFzSel,latPressureSel,'侧偏角 α (rad)','侧向力 Fy (N)',`Fy(α) · 固定载荷 ${latFzSel} N · 多胎压对比`);
+}
+function renderMomentScatter(el,curves,xName,yName,title){
+  const series=[];
+  curves.forEach((c,i)=>{
+    series.push({name:`数据 ${c.Fz}N`,type:'scatter',data:c.x.map((v,j)=>[v,c.y[j]]),symbolSize:5,itemStyle:{color:PALETTE[i%PALETTE.length],opacity:.3}});
+    series.push({name:`拟合 ${c.Fz}N`,type:'line',data:c.xf.map((v,j)=>[v,c.yf[j]]),showSymbol:false,lineStyle:{width:2,color:PALETTE[i%PALETTE.length]}});
+  });
+  const opt=axisStyle();opt.xAxis.name=xName;opt.yAxis.name=yName;
+  opt.title={text:title,textStyle:{color:'#e9eef5',fontSize:12,fontWeight:600},left:'center',top:2};
+  baseChart(el).setOption(opt,true);baseChart(el).setOption({series});
+}
+
+async function fitLongitudinal(){
+  const input=document.getElementById('longFiles');
+  const metaEl=document.getElementById('longMeta');
+  if(!input.files.length){metaEl.innerHTML='<span style="color:#dc2626">请先选择 drive/brake .dat 文件</span>';return;}
+  setBtn('btnLong',true);
+  metaEl.innerHTML='拟合中…';
+  let r;
+  try{r=await postFiles('/api/fit_longitudinal',input);}
+  catch(e){
+    setBtn('btnLong',false);
+    metaEl.innerHTML='<span style="color:#dc2626">请求失败：'+esc(e.message||String(e))+'</span>';
+    return;
+  }
+  setBtn('btnLong',false);
+  if(r.error){metaEl.innerHTML='<span style="color:#dc2626">'+esc(r.error)+'</span>';return;}
+  longResult=r;
+  const loads=[...new Set(r.curves.map(c=>c.Fz))].sort((a,b)=>a-b);
+  const ps=[...new Set(r.curves.map(c=>c.pressure_psi))].sort((a,b)=>a-b);
+  longFzSel=loads[Math.floor(loads.length/2)];
+  longPressureSel=new Set(ps);
+  _buildControls(r,'longControls','longFzSel','longPressChips',longFzSel,longPressureSel,'toggleLongPressure');
+  renderLongitudinal();
+  const pf=r.pressure_fit?`压力拟合（${ps.length} 胎压）`:'单一胎压（未拟合压力）';
+  let meta=`轮胎：<b>${esc(r.tire)}</b> · R²=<span class="r2">${r.r2}</span> · RMSE=${r.rmse} N · ${pf}`;
+  if(r.warning)meta+=`<br><span style="color:var(--accent)">⚠ ${esc(r.warning)}</span>`;
+  metaEl.innerHTML=meta;
+}
+function toggleLongPressure(pp){_togglePressure(pp,longPressureSel,'longPressChips',renderLongitudinal);}
+function renderLongitudinal(){
+  if(!longResult)return;
+  _renderPressure(document.getElementById('longChart'),longResult,longFzSel,longPressureSel,'滑移率 SL (-)','纵向力 Fx (N)',`Fx(κ) · 固定载荷 ${longFzSel} N · 多胎压对比`);
+}
+
+async function derive(){
+  setBtn('btnDerive',true);
+  const payload={params:lateralParams};
+  if(lateralMoments){payload.trail=lateralMoments.trail; payload.mx_coeff=lateralMoments.mx_coeff;}
+  const r=await fetch('/api/derive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(x=>x.json());
+  setBtn('btnDerive',false);
+  if(r.error){alert(r.error);return;}
+  const el=document.getElementById('deriveChart');
+  const opt=axisStyle();opt.xAxis.name='滑移率 SL (-)';opt.yAxis.name='纵向力 Fx (N)';
+  baseChart(el).setOption(opt,true);
+  baseChart(el).setOption({series:r.curves.map((c,i)=>({name:`${c.Fz}N`,type:'line',data:c.xf.map((v,j)=>[v,c.yf[j]]),showSymbol:false,lineStyle:{width:2,color:PALETTE[i%PALETTE.length]}}))});
+  document.getElementById('muChips').innerHTML=Object.entries(r.mu_x).map(([f,m])=>`<div class="chip"><span class="k">μx</span><span class="k">${f}N</span><span class="v">${m}</span></div>`).join('');
+  const momTag=r.has_moments?' · 含 Mz/Mx/联合滑移':' · 仅纵向（无 Mz/Mx）';
+  document.getElementById('deriveMeta').innerHTML=`本胎纵向（推导）· a2=${r.params.a2.toFixed(3)}（峰值μ） · a3=${r.params.a3.toFixed(0)}（刚度） · 参考胎 43100 18x6-10 R20${momTag}`;
+  tirContent=r.tir;
+  document.getElementById('btnTir').disabled=false;
+  document.getElementById('s3').classList.add('on');
+}
+
+function downloadTir(){
+  const blob=new Blob([tirContent],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='43075_R20_fit.tir';a.click();
+}
+</script>
+</body>
+</html>

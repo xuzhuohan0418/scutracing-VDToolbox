@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.mplcache/
+*.egg-info/
+.venv/
+venv/
+
+# 临时/生成文件
+output/derived_fit.tir
+--full-page
+*.tmp
+
+# 临时截图（根目录诊断用）
+multi_pressure*.png
+my_frontend*.png
+scut_home.png
+
+# IDE / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Agent / 临时 profile（不随项目走）
+.workbuddy/
+.edge-profile*/
+_edge-profile*/
+_pdf_text/
+
+# 内部开发文档（不公开，仅本地交接用）
+工程进度.md
+待跟进事项.md
+纵向推导验证报告.md
+
+# 注意：TTC 轮胎数据（D:/引用/...）在项目目录外，本身不会被 git 跟踪。
+# 数据有 FSAE TTC license 限制，严禁上传到任何公开仓库。
