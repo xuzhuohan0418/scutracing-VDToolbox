@@ -1,11 +1,17 @@
 # FormaxRacingToolbox
 
 > Formax Racing（华南理工大学方程式车队）车辆动力学工具箱
-> 版本 v0.1.0-仅包含轮胎模型拟合器
+> 包含 VD Studio 桌面版和轮胎模型拟合器。
 
 导入 FSAE TTC 轮胎测试数据，一键完成 Pacejka Magic Formula 拟合，建立 OptimumT / ADAMS / CarSim 的可使用的 MF 6.1 格式轮胎模型。
 
-## 核心能力
+## VD Studio v0.9.3
+
+Windows x64 离线车辆动力学辅助设计工具，覆盖整车模型、悬架设计、动力学试验、赛项评价及实测验证。[查看源码和构建说明](vd-studio/README.md)。
+
+## 轮胎模型拟合器
+
+### 核心能力
 
 - **横向拟合** Fy(α)：多胎压联合拟合（包含压力参数项）
 - **纵向推导** Fx(κ)：本胎无纵向数据时，由同配方参考胎相似性缩放推导

@@ -1,0 +1,12 @@
+.sdk/
+.cache/
+**/bin/
+**/obj/
+*.zip
+build/
+release/
+*.vdproj
+*.user
+*.log
+
+references/
