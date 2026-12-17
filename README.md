@@ -1,15 +1,38 @@
-# FormaxRacingToolbox
+<div align="center">
 
-> Formax Racing（华南理工大学方程式车队）车辆动力学工具箱
-> 包含 VD Studio 桌面版和轮胎模型拟合器。
+# Formax Racing Toolbox
 
-导入 FSAE TTC 轮胎测试数据，一键完成 Pacejka Magic Formula 拟合，建立 OptimumT / ADAMS / CarSim 的可使用的 MF 6.1 格式轮胎模型。
+**华南理工大学方程式赛车队 · 车辆动力学工具箱**
 
-## VD Studio v0.9.3
+[VD Studio](vd-studio/README.md)　·　[轮胎模型拟合器](#tyre)　·　[工程计算说明](vd-studio/docs/02-模型与公式.md)
 
-Windows x64 离线车辆动力学辅助设计工具，覆盖整车模型、悬架设计、动力学试验、赛项评价及实测验证。[查看源码和构建说明](vd-studio/README.md)。
+</div>
+
+| 工具 | 适合解决的问题 | 使用环境 |
+| --- | --- | --- |
+| **[VD Studio · v0.9.3](vd-studio/README.md)** | 主簧和防倾杆如何匹配？改变车辆参数后，四项赛道表现和耐久电量如何变化？ | Windows x64 · 离线桌面应用 |
+| **[轮胎模型拟合器 · v0.1.0](#tyre)** | 如何从 TTC 台架数据拟合轮胎力和力矩，导出 MF 6.1 格式的 `.tir` 文件？ | Python · 本地 Web 应用 |
+
+## VD Studio
+
+从整车配重、悬架硬点到稳态和瞬态试验，在同一个工程中比较设计方案。赛项评价覆盖八字绕环、直线加速、高速避障和耐久测试。
+
+| 悬架设计 · 主簧选型 | 动力学试验 · 稳态转角扫描 |
+| :---: | :---: |
+| [![主簧选型](vd-studio/docs/suspension.png)](vd-studio/docs/suspension.png) | [![稳态转角扫描](vd-studio/docs/handling.png)](vd-studio/docs/handling.png) |
+
+*截图使用合成验证数据。点击图片可查看完整界面。*
+
+[构建 Windows 版](vd-studio/README.md#build) · [使用手册](vd-studio/docs/01-使用手册.md) · [赛项评价与计分](vd-studio/docs/04-赛项与计分.md) · [验证记录](vd-studio/docs/05-重构验收.md)
+
+<a id="tyre"></a>
 
 ## 轮胎模型拟合器
+
+导入 FSAE TTC 的轮胎试验数据，拟合 Pacejka Magic Formula 参数，查看不同胎压下的力与力矩曲线，并导出 MF 6.1 轮胎模型。
+
+> [!IMPORTANT]
+> TTC 原始测试数据受会员许可约束。请使用获授权的数据，并将原始文件保存在本地，避免上传至公开仓库。
 
 ### 核心能力
 
@@ -21,24 +44,22 @@ Windows x64 离线车辆动力学辅助设计工具，覆盖整车模型、悬�
 - **导出 .tir**：MF 6.1（FITTYP=61），完整系数，可直接喂仿真
 - **Web 工具**：浏览器前端上传数据 → 拟合 → 可视化 → 下载 .tir
 
-## 快速开始
+### 启动本地 Web 应用
 
-### 1. 安装依赖
+在仓库根目录（包含 `app.py` 和 `requirements.txt`）创建虚拟环境。
 
 ```bash
-cd **\tyre-toolbox（本地仓库存储路径）
 python -m venv .venv
-# Windows
-.venv\Scripts\activate
-# Linux/Mac
-source .venv/bin/activate
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+# Linux / macOS 可改用 source .venv/bin/activate
 
 pip install -r requirements.txt
 # 国内用户加速：
 pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
-### 2. 运行 Web 工具
+启动服务。
 
 ```bash
 python -m uvicorn app:app --port 8000
@@ -46,18 +67,19 @@ python -m uvicorn app:app --port 8000
 
 浏览器打开 http://127.0.0.1:8000/ ，上传 cornering `.dat` 文件（如 `B2356run4.dat`）→ 拟合 → 下载 `.tir`。
 
-## 数据准备
+### 数据准备
 
 本工具处理 **FSAE TTC（Tire Test Consortium）** 的 ASCII SI 格式数据。
 
 1. **数据获取**：需 FSAE TTC 会员资格，从官方轮胎下载测试数据。
 
-> ⚠️ **数据 license**：TTC 数据仅限学生车队会员使用，**不得外发或商用**，不得上传到公开仓库。本仓库不含任何 TTC 数据。
 
-## 项目结构
+<details>
+<summary><strong>轮胎拟合器源码结构</strong></summary>
+
 
 ```
-tyre-toolbox/
+./
 ├── app.py                 # FastAPI 后端（fit_lateral/fit_longitudinal/derive，含多胎压+Mz/Mx）
 ├── index.html             # 前端（ECharts，多胎压对比 + Mz/Mx 图表）
 ├── magic_formula.py       # 核心算法：MF + 相似性缩放 + 压力 + 力矩 + 联合滑移
@@ -77,7 +99,9 @@ tyre-toolbox/
 └── LICENSE
 ```
 
-## 验证结果（以43075数据测试）
+</details>
+
+### 验证结果（以43075数据测试）
 
 | 通道 | R² |
 |---|---|
@@ -90,13 +114,15 @@ tyre-toolbox/
 
 相似性缩放交叉验证（双参考胎 43100↔43164）：μx 误差 ~1%，重载 1112N 端到端 R²=0.994。
 
-## 特别说明
+### 适用范围
 
 Hoosier 43075 16.0x7.5-10 R20（TTC Round 9, 2022）。该胎因 16" 外径 + offset adapter 无法传驱动力矩，**无纵向数据**，纵向特性由同配方 R20 参考胎（43100 18x6-10）相似性缩放推导。
 
-## 版本
+## 版本记录
 
-- **v0.1.0**（2026-08-16）：baseline 完成。横向+纵向拟合、压力依赖、Mz/Mx、联合滑移、相似性缩放（修正版）、Web 工具、完整 .tir 导出。
+- **VD Studio v0.9.3**　六个工作区、独立试验参数、联合分析与旧工程迁移。
+
+- **轮胎拟合器 v0.1.0**（2026-08-16）：baseline 完成。横向+纵向拟合、压力依赖、Mz/Mx、联合滑移、相似性缩放（修正版）、Web 工具、完整 .tir 导出。
 
 ## License
 
